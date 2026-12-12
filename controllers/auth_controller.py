@@ -8,9 +8,9 @@ class AuthController:
     def __init__(self):
         self.db = Database()
 
+    # Login existing user
     def login_user(self, email, password):
 
-        # Call the existing User login method
         user = User.login(
             self.db,
             email,
@@ -18,3 +18,22 @@ class AuthController:
         )
 
         return user
+
+    # Register new user
+    def register_user(self, name, email, phone, password, role):
+
+        user = User(
+            None,
+            name,
+            email,
+            phone,
+            password,
+            role
+        )
+
+        success = user.register(
+            self.db,
+            role
+        )
+
+        return success
