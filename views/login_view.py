@@ -16,7 +16,7 @@ class LoginView:
         # Window settings
         self.root.title("Taxi Booking System")
         self.root.geometry("600x720")
-        self.root.resizable(False, False)
+        self.root.resizable(True, True)
         self.root.configure(bg="#101827")
 
         # Main background
@@ -37,7 +37,7 @@ class LoginView:
 
         tk.Label(
             main_frame,
-            text="TAXI BOOKING SYSTEM",
+            text="TAXIGO",
             font=("Arial", 21, "bold"),
             bg="#101827",
             fg="white"
@@ -127,7 +127,7 @@ class LoginView:
         # Login button
         tk.Button(
             card,
-            text="LOGIN TO YOUR ACCOUNT",
+            text="LOGIN",
             font=("Arial", 11, "bold"),
             bg="#2563eb",
             fg="white",

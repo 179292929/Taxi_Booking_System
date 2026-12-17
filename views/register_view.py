@@ -20,8 +20,8 @@ class RegisterView:
         # Main container
         main_frame = tk.Frame(root, bg="#0b1220")
         main_frame.pack(fill="both", expand=True)
-        
-            # Always-visible Back to Login button
+
+        # Back button
         back_button = tk.Button(
             main_frame,
             text="← Back to Login",
@@ -36,7 +36,8 @@ class RegisterView:
         )
 
         back_button.place(x=20, y=15)
-        # Top heading
+
+        # Heading
         tk.Label(
             main_frame,
             text="🚕",
@@ -70,6 +71,7 @@ class RegisterView:
             highlightbackground="#263b5b",
             highlightthickness=1
         )
+
         card.pack(padx=65, fill="x")
 
         tk.Label(
@@ -138,8 +140,24 @@ class RegisterView:
 
         self.role_dropdown.pack(fill="x", ipady=5)
 
+        # Driver license field
+        self.license_frame = tk.Frame(card, bg="white")
+
+        tk.Label(
+            self.license_frame,
+            text="DRIVER LICENSE NUMBER",
+            font=("Arial", 9, "bold"),
+            bg="white",
+            fg="#334155"
+        ).pack(anchor="w", pady=(6, 3))
+
+        self.license_entry = self.create_entry(self.license_frame)
+
+        # Initially hidden for Passenger
+        self.license_frame.pack_forget()
+
         # Password
-        self.create_field(card, "PASSWORD")
+        self.password_label = self.create_field(card, "PASSWORD")
         self.password_entry = self.create_entry(card, show="*")
 
         # Confirm password
@@ -160,7 +178,12 @@ class RegisterView:
             cursor="hand2",
             command=self.register
         )
-        self.register_button.pack(fill="x", ipady=11, pady=(15, 8))
+
+        self.register_button.pack(
+            fill="x",
+            ipady=11,
+            pady=(15, 8)
+        )
 
         self.register_button.bind(
             "<Enter>",
@@ -170,6 +193,12 @@ class RegisterView:
         self.register_button.bind(
             "<Leave>",
             lambda event: self.register_button.config(bg="#2563eb")
+        )
+
+        # Show or hide license field when role changes
+        self.role_var.trace_add(
+            "write",
+            self.toggle_license_field
         )
 
         # Footer
@@ -184,13 +213,17 @@ class RegisterView:
     # Field label
     def create_field(self, parent, text):
 
-        tk.Label(
+        label = tk.Label(
             parent,
             text=text,
             font=("Arial", 9, "bold"),
             bg="white",
             fg="#334155"
-        ).pack(anchor="w", pady=(6, 3))
+        )
+
+        label.pack(anchor="w", pady=(6, 3))
+
+        return label
 
     # Input box
     def create_entry(self, parent, show=None):
@@ -213,6 +246,22 @@ class RegisterView:
 
         return entry
 
+    # Show or hide driver's license field
+    def toggle_license_field(self, *args):
+
+        if self.role_var.get() == "Driver":
+
+            self.license_frame.pack(
+                fill="x",
+                pady=(0, 7),
+                before=self.password_label
+            )
+
+        else:
+
+            self.license_frame.pack_forget()
+            self.license_entry.delete(0, tk.END)
+
     # Registration method
     def register(self):
 
@@ -223,6 +272,8 @@ class RegisterView:
         password = self.password_entry.get()
         confirm_password = self.confirm_password_entry.get()
 
+        license_no = self.license_entry.get().strip()
+
         # Empty field validation
         if not all([name, email, phone, password, confirm_password]):
 
@@ -231,7 +282,16 @@ class RegisterView:
                 "Please fill in all fields."
             )
             return
-        
+
+        # Driver license validation
+        if role == "Driver" and not license_no:
+
+            messagebox.showerror(
+                "Registration Error",
+                "Please enter your driver license number."
+            )
+            return
+
         # Full name validation
         if not all(part.isalpha() for part in name.split()):
 
@@ -241,7 +301,7 @@ class RegisterView:
                 "Numbers and special characters are not allowed."
             )
             return
-        
+
         # Email validation
         if "@" not in email or "." not in email.split("@")[-1]:
 
@@ -269,7 +329,7 @@ class RegisterView:
             )
             return
 
-        # Phone number validation (Nepal: exactly 10 digits)
+        # Phone validation
         if not phone.isdigit() or len(phone) != 10:
 
             messagebox.showerror(
@@ -277,7 +337,7 @@ class RegisterView:
                 "Please enter a valid 10-digit phone number."
             )
             return
-        
+
         # Confirm password
         if password != confirm_password:
 
@@ -295,7 +355,8 @@ class RegisterView:
                 email,
                 phone,
                 password,
-                role
+                role,
+                license_no if role == "Driver" else None
             )
 
             if success:
@@ -312,7 +373,7 @@ class RegisterView:
                 messagebox.showerror(
                     "Registration Failed",
                     "Unable to create account. "
-                    "The email may already be registered."
+                    "The email or license number may already be registered."
                 )
 
         except Exception as error:

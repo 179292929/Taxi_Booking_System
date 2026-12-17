@@ -85,12 +85,17 @@ class User:
             return False
 
     # Register user in MySQL
-    def register(self, db, role="Passenger"):
+    def register(self, db, role="Passenger", license_no=None):
 
         valid_roles = ["Passenger", "Driver", "Administrator"]
 
         if role not in valid_roles:
             print("Invalid user role.")
+            return False
+
+        # Validate driver's license
+        if role == "Driver" and not license_no:
+            print("Driver license number is required.")
             return False
 
         connection = db.connect()
@@ -105,6 +110,7 @@ class User:
 
             hashed_password = self.hash_password(self.__password)
 
+            # Step 1: Insert into users table
             sql = """
                 INSERT INTO users
                 (name, email, phone, password, role)
@@ -122,23 +128,48 @@ class User:
                 )
             )
 
+            # Get automatically generated user ID
+            new_user_id = cursor.lastrowid
+
+            # Step 2: If Driver, insert into drivers table
+            if role == "Driver":
+
+                driver_sql = """
+                    INSERT INTO drivers
+                    (user_id, license_no, is_available)
+                    VALUES (%s, %s, %s)
+                """
+
+                cursor.execute(
+                    driver_sql,
+                    (new_user_id, license_no.strip(), True)
+                )
+
+            # Commit both operations together
             connection.commit()
 
-            self.__user_id = cursor.lastrowid
+            self.__user_id = new_user_id
             self.__role = role
             self.__password = None
 
             print("User registered successfully!")
             print("User ID:", self.__user_id)
 
+            if role == "Driver":
+                print("Driver record created successfully!")
+
             return True
 
         except Exception as e:
+
             connection.rollback()
+
             print("Registration Error:", e)
+
             return False
 
         finally:
+
             if cursor:
                 cursor.close()
 
@@ -175,7 +206,6 @@ class User:
 
                 print("Login successful!")
 
-                # Do not return the stored password hash
                 del user["password"]
 
                 return user
@@ -185,10 +215,12 @@ class User:
                 return None
 
         except Exception as e:
+
             print("Login Error:", e)
             return None
 
         finally:
+
             if cursor:
                 cursor.close()
 

@@ -1,6 +1,10 @@
 
 import tkinter as tk
 from views.book_taxi_view import BookTaxiView
+from views.my_bookings_view import MyBookingsView
+from controllers.booking_controller import BookingController
+from views.cancelled_bookings_view import CancelledBookingsView
+from views.my_profile_view import MyProfileView
 
 class DashboardView:
 
@@ -52,7 +56,7 @@ class DashboardView:
 
         tk.Label(
             sidebar,
-            text="TAXI SYSTEM",
+            text="TAXIGO",
             font=("Arial", 16, "bold"),
             bg=self.sidebar_color,
             fg="white"
@@ -78,12 +82,22 @@ class DashboardView:
         # Navigation buttons
         menu_items = [
             ("▦", "Dashboard"),
-            ("🚕", "Taxi Services"),
-            ("▤", "Bookings"),
+            ("▤", "My Bookings"),
             ("♙", "My Profile")
         ]
 
+        
         for icon, item in menu_items:
+
+            # Connect the Bookings menu to My Bookings page
+            if item == "My Bookings" and self.user["role"] == "Passenger":
+                action = self.open_my_bookings
+
+            elif item == "My Profile":
+                action = self.open_my_profile
+
+            else:
+                action = None
 
             tk.Button(
                 sidebar,
@@ -98,7 +112,8 @@ class DashboardView:
                 anchor="w",
                 padx=25,
                 pady=13,
-                cursor="hand2"
+                cursor="hand2",
+                command=action
             ).pack(fill="x", padx=8, pady=3)
 
         # Bottom section
@@ -216,6 +231,7 @@ class DashboardView:
     # STATISTICS
     # ==================================
 
+
     def create_statistics(self, parent):
 
         stats_frame = tk.Frame(
@@ -227,10 +243,29 @@ class DashboardView:
 
         if self.user["role"] == "Passenger":
 
+            # Retrieve passenger bookings from MySQL
+            booking_controller = BookingController()
+
+            bookings = booking_controller.get_passenger_bookings(
+                self.user["user_id"]
+            )
+
+            total_bookings = len(bookings)
+
+            completed_bookings = sum(
+                1 for booking in bookings
+                if booking["status"].lower() == "completed"
+            )
+
+            pending_bookings = sum(
+                1 for booking in bookings
+                if booking["status"].lower() == "pending"
+            )
+
             stats = [
-                ("Total Bookings", "—", "#2563eb"),
-                ("Completed Trips", "—", "#16a34a"),
-                ("Pending Bookings", "—", "#f59e0b")
+                ("Total Bookings", total_bookings, "#2563eb"),
+                ("Completed Trips", completed_bookings, "#16a34a"),
+                ("Pending Bookings", pending_bookings, "#f59e0b")
             ]
 
         elif self.user["role"] == "Driver":
@@ -278,7 +313,7 @@ class DashboardView:
 
             tk.Label(
                 card,
-                text=value,
+                text=str(value),
                 font=("Arial", 23, "bold"),
                 bg="white",
                 fg=colour
@@ -288,10 +323,6 @@ class DashboardView:
                 index,
                 weight=1
             )
-
-    # ==================================
-    # ROLE-BASED FEATURES
-    # ==================================
 
 
     # ==================================
@@ -307,7 +338,7 @@ class DashboardView:
             features = [
                 ("🚕", "Book a Taxi", "Find and book your ride."),
                 ("📋", "My Bookings", "View your booking history."),
-                ("✖", "Cancel Booking", "Cancel an existing booking."),
+                ("✖", "Cancel Booking", "View your cancelled bookings."),
                 ("♙", "My Profile", "View your personal information.")
             ]
 
@@ -348,13 +379,6 @@ class DashboardView:
                 highlightbackground="#e2e8f0",
                 highlightthickness=1
             )
-
-            # Make Book a Taxi card clickable
-            if title == "Book a Taxi":
-                card.bind(
-                    "<Button-1>",
-                    lambda event: self.open_book_taxi()
-                )
 
             card.grid(
                 row=index // 2,
@@ -402,6 +426,42 @@ class DashboardView:
                 fg="#64748b"
             ).pack(anchor="w", pady=5)
 
+            # Make the entire card clickable
+            if title == "Book a Taxi":
+
+                action = self.open_book_taxi
+
+            elif title == "My Bookings":
+
+                action = self.open_my_bookings
+
+            elif title == "Cancel Booking":
+
+                action = self.open_cancelled_bookings
+
+            elif title == "My Profile":
+                action = self.open_my_profile
+
+            else:
+                action = None
+
+            if action:
+
+                widgets = [
+                    card,
+                    card.winfo_children()[0],
+                    details
+                ]
+
+                widgets.extend(details.winfo_children())
+
+                for widget in widgets:
+                    widget.configure(cursor="hand2")
+                    widget.bind(
+                        "<Button-1>",
+                        lambda event, callback=action: callback()
+                    )
+
             container.grid_columnconfigure(
                 index % 2,
                 weight=1
@@ -435,4 +495,37 @@ class DashboardView:
             self.root,
             self.user,
             self.logout_callback
+        )
+
+    def open_my_bookings(self):
+
+        for widget in self.root.winfo_children():
+            widget.destroy()
+
+        MyBookingsView(
+            self.root,
+            self.user,
+            self.back_to_dashboard
+        )
+
+    def open_cancelled_bookings(self):
+
+        for widget in self.root.winfo_children():
+            widget.destroy()
+
+        CancelledBookingsView(
+            self.root,
+            self.user,
+            self.back_to_dashboard
+        )
+
+    def open_my_profile(self):
+
+        for widget in self.root.winfo_children():
+            widget.destroy()
+
+        MyProfileView(
+            self.root,
+            self.user,
+            self.back_to_dashboard
         )

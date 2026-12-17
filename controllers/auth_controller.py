@@ -20,7 +20,15 @@ class AuthController:
         return user
 
     # Register new user
-    def register_user(self, name, email, phone, password, role):
+    def register_user(
+        self,
+        name,
+        email,
+        phone,
+        password,
+        role,
+        license_no=None
+    ):
 
         user = User(
             None,
@@ -33,7 +41,8 @@ class AuthController:
 
         success = user.register(
             self.db,
-            role
+            role,
+            license_no
         )
 
         return success
